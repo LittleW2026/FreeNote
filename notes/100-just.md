@@ -180,7 +180,7 @@ cargo test --locked -- --test-threads=2
 ## 诚实缺口
 
 - 只在 Linux 沙箱实测；Windows PowerShell/cmd、macOS、BSD 的 shell、路径、信号与补全行为只读源码和上游测试结构，未亲自运行。
-- `[cache]` 只读了实现与上游测试覆盖，没有纳入自写黑盒验证；缓存命中、输出被篡改、并发锁的实际行为未独立复测。
+- ~~`[cache]` 只读了实现与上游测试覆盖，没有纳入自写黑盒验证；缓存命中、输出被篡改、并发锁的实际行为未独立复测。~~ **已补（2026-12-13）**：自写 `100-just/test_just_cache_verify.py` 黑盒复测已构建的 `just 1.59.0`（`~/tmp-build/just-target/debug/just`），**14/14 通过、两遍一致**：首次执行并生成 `.justcache/<hash>.json`（记录 recipe 与 outputs 的 BLAKE3 哈希）；命中跳过执行（计数不变、无输出）；输入文件变更触发重跑；输出被篡改触发重跑并恢复原内容；输出被删除触发重跑；`--no-cache` 绕过命中、之后命中恢复；并发两进程同 key（recipe 睡 0.6 秒）总耗时 0.62 秒、只执行一次、两边均退出 0、输出正确，证实文件锁让第二进程阻塞后命中跳过。额外探针：缓存条目被写坏成非 JSON 时硬报错退出 1（`failed to read cache entry ... expected ident`），不自愈、不重跑——需手动删 `.justcache`，文档未提此行为。
 - `--choose` 交互选择、信号转发、confirm、fallback 全局 justfile、Markdown justfile、stdin justfile 未做自写验证。
 - 上游 18 个 ignored 集成测试未逐项打开，其中包含时序型 parallel/jobs 测试；自测只证明基本并行重叠，没有压测调度公平性、死锁或失败取消语义。
 - 没测 release 构建性能、启动延迟和大 justfile 解析性能；本项目价值主要在语义与体验，不以吞吐见长。
@@ -201,7 +201,7 @@ just 最值得学的不是语法，而是产品边界：**只解决“命令入�
 ## 记录位置
 
 - 本记录：`github-lab/100-just/README.md`
-- 自写验证：`github-lab/100-just/test_just_verify.py`
+- 自写验证：`github-lab/100-just/test_just_verify.py`；cache 复测（2026-12-13）：`github-lab/100-just/test_just_cache_verify.py`（14/14）
 - 克隆：`github-lab/just/`
 - 构建目录：`~/tmp-build/just-target/`
 - 上游测试日志：`~/tmp-build/just-cargo-test.log`

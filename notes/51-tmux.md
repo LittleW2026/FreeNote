@@ -167,7 +167,7 @@ tmux 不是“一个终端里开多个 shell”，而是**一个常驻的 Unix s
 ## 诚实缺口
 
 - 上游回归测试全量跑完（394 个：339 通过、54 跳过、1 失败），但 1 个失败（`pane-visible.sh`）是上游测试超前于实现，在此快照上无法通过，未在更新的快照上重跑。
-- 图片协议测试基本全跳过（构建时 images off、无 libpng），Kitty/sixel 实现仍只读过结构、没实测。
+- ~~图片协议测试基本全跳过（构建时 images off、无 libpng），Kitty/sixel 实现仍只读过结构、没实测。~~ **已补（2026-12-13）**：`libpng-dev` 1.6.43 已在机上（apt 确认已是最新版、无新装），out-of-tree 重建 `~/tmp-build/tmux-build-images` 时加 `--enable-images`（图片支持默认关，光有 libpng 不够；configure 报 images on、libpng 1.6.43、libz 1.3），`make -j2` 一次通过、产物链接 `libpng16.so.16`。只跑图片类回归 `image-*.sh` 52 个 + `side-status-image.sh` 共 53 个（Kitty 19 + sixel 8 + 其余图片类 26）：**53 PASS、0 SKIP、0 FAIL**，约 13 分钟，日志 `~/tmp-build/tmux-image-regress.log`；克隆根的 `tmux` 符号链接跑完已删、`git status` 干净。此前 54 跳过中约 33 个图片类跳过至此清零（其余图片类此前在 images off 下本就能过，如 fallback 类）。`pane-visible.sh` 失败与本项无关、未重跑，结论不变。
 - `tty-draw.c`、format.c、hooks、control.c、mode-tree、copy-mode 的完整键表只扫了结构/入口，没逐行读。
 - 大输出下的重绘延迟、control 模式吞吐没实测；交互式 TUI 没人工打开过（attach 走 `script` 分的 pty，只验证了 attach/detach 闭环）。
 - `pane-visible` 格式与 hooks 的实现细节没读到——因为快照里就没有。
@@ -184,6 +184,8 @@ mkdir -p ~/tmp-build/tmux-build
 make -C ~/tmp-build/tmux-build # ✅ 一次通过，约 1 分钟
 # 注：本机须先 apt 装 libevent-dev（只有 ncurses 头文件）；configure 报
 # images off（无 libpng）、utempter off、systemd off
+# 2026-12-13 补：图片支持默认关，须显式 ./configure --enable-images
+# （另需 libpng-dev + zlib），重建后图片类 53 个回归全过，见“诚实缺口”
 # 3. 自写验证（建议）：control 模式起服务器、new-session、send-keys、
 # capture-pane 对照、split-window 后 capture-pane、detach 再 attach
 # 仍能看到同一会话

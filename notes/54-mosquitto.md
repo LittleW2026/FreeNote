@@ -212,4 +212,4 @@ static void set_session_expiry_interval(context, clean_start, protocol_version)
 
 - 自写验证只用了明文回环：TLS、WebSocket、桥接、动态安全插件、持久化文件这几条路自写验证没直接跑，但**上游全套测试里都覆盖且通过了**（broker 282 个文件含 TLS/WebSocket/桥接/dynsec/持久化重放测试；client 测试含 TLS/PSK 变体）。`mosquitto_sub --cafile` 这种手工 TLS 姿势没碰。
 - 性能没测：没做吞吐/延迟压测（本机是共享 CPU，数字意义不大）。
-- 上游 `make test` 有 1 个环境原因失败 + 2 个测试没跑到：`passwd-changes`（root 下 pwfile 归属警告，见上节）、`passwd-stdout` 与 signal 测试因 make 在首个失败处停住而未执行；三者功能本身都在别的测试里覆盖过（passwd-args 通过、ctrl gtest 114 通过、broker 侧密码认证全过）。
+- ~~上游 `make test` 有 1 个环境原因失败 + 2 个测试没跑到：`passwd-changes`（root 下 pwfile 归属警告，见上节）、`passwd-stdout` 与 signal 测试因 make 在首个失败处停住而未执行；三者功能本身都在别的测试里覆盖过（passwd-args 通过、ctrl gtest 114 通过、broker 侧密码认证全过）。~~ **已补（2026-12-13）**：三项单独以 nobody 用户跑（清代理变量、`TMPDIR` 指到 /home 下、`umask 0000`；临时给 `$HOME` 与 `~/tmp-build` 加 `o+x` 让 nobody 能穿越，跑完已还原 `drwxrws--- root nogroup`）：`passwd-changes.py` **exit 0**、`passwd-stdout.py` **exit 0**、`signal-args.py` **exit 0**，三项全过。旧结论（passwd-changes 是 root 环境问题、非上游 bug）被实测证实，未推翻。附带环境注脚：补跑时 broker 一度起不来，`ldd` 显示缺 `libmicrohttpd.so.12`（系统 apt replay 尚未装回 `libmicrohttpd-dev`，apt 锁被占约 10 分钟），装回后即通过，与 mosquitto 本身无关。

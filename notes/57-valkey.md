@@ -5,7 +5,7 @@
 - 语言：C（139 个 `.c` 文件，`src/` 约 208k 行）+ 单元测试用 C++（gtest）
 - 许可证：**BSD-3-Clause**（COPYING：Copyright (c) 2024-present, Valkey contributors；2006-2020 Redis Ltd.）。这是本项目最值得先说的点：2024 年 3 月 Redis 把 7.4 起的许可证改成 RSALv2/SSPLv1（源码可用、非开源），Linux 基金会随即把最后一个 BSD 版本分叉出来，就是 Valkey。分叉不是复制粘贴——两年下来它已经长出了自己的东西（见下文）。
 - 完成日期：2026-12-11，进度 **56/100**（下一个 #58 memcached/memcached）
-- 实验记录：`57-valkey/test_valkey_verify.py`（自写，108 项全过）；克隆在 `valkey/`（`--depth 1`，commit `3c9aec1`）
+- 实验记录：`57-valkey/test_valkey_verify.py`（自写，108 项全过）、`57-valkey/test_valkey_iothreads.py`（io-threads 4 缺口补测，35 项全过，2026-12-13）；克隆在 `valkey/`（`--depth 1`，commit `3c9aec1`）
 
 ## 一句话
 
@@ -106,6 +106,7 @@ Valkey 就是“如果 Redis 一直保持 BSD-3-Clause、由社区接着往下�
 - 三条队列（都在 `src/queues.c`）：`io_shared_inbox`（SPMC，主 → 任一 worker，默认通道）、`io_private_inbox[i]`（SPSC，主 → 指定 worker，用于必须绑核的任务，比如 `FREE_ARGV` 要回当初建它的那个线程释放，避免跨线程 free 竞争）、`io_shared_outbox`（MPSC，任一 worker → 主，唯一回传通道）。
 - 规则写在设计文档里：工作线程**绝不碰共享状态**，只能动任务自带的数据；`inMainThread()` 断言到处都是；线程数可在线改（`updateIOThreads`，先排空在途任务再改数）。
 - 配置：`io-threads`（默认注释掉的示例是 4；设成 1 就是纯主线程）。注意：`io-threads-do-reads` 已废弃，无效果。
+- **点火策略（2026-12-13 缺口补测实测，`test_valkey_iothreads.py` 35/35）**：配 `io-threads 4` 不等于立刻多线程。默认 ignition 策略（`io_threads.c`）：主线程活跃时间占比 >30% 才逐个点火 IO 线程，共享队列平均深度 >1 再逐个扩，队列空闲超 1 秒冷却逐个熄火。实测空闲/轻载下 `INFO server` 的 `io_threads_active:0`、`io_threaded_reads/writes/poll_processed` 全为 0（第一版脚本轻载跑完 31 项功能全过但计数为 0，就是没点火）；12 连接流水线 SET/GET 1KB 持续负载后 1 秒内点火，4 秒时三计数为 3384/3931/8977。激活状态下功能套件全过：基本类型、主动过期、8 连接并发 INCR 共享计数精确到 2000（命令原子性不变）、流水线 5000 SET、1MB value 往返 sha256 一致、WATCH 中止、pubsub；运行时 `CONFIG SET io-threads` 4→2→1→4 每步功能正常；隐藏调试配置 `io-threads-always-active yes` 可无负载强制激活（`io_threads_active:1`）。性能不下结论：流水线数字两次跑差异大（未点火 46k/s vs 点火后紧接着 7k/s，含 Python 客户端与本机 CPU 竞争），只证明功能与点火行为。
 
 ### 7. 集群：原子槽位迁移（`cluster_migrateslots.c`，`design-docs/atomic-slot-migration.md`）
 
@@ -140,7 +141,7 @@ Valkey 就是“如果 Redis 一直保持 BSD-3-Clause、由社区接着往下�
 - 只通读了核心路径（事件循环、命令分发、五大类型 + path hash、hashtable、fbtree、字段过期、RDB/AOF、淘汰、复制冒烟）；集群（`cluster.c` 3000+ 行）、哨兵、模块系统、Lua/函数、Stream、ACL 只扫了结构，没逐行读。
 - 上游完整 `make test`（含集群/哨兵/模块）没跑，只跑了 18 个核心 + Valkey 特有套件；C++ 单元测试已跑，991/991 全过。
 - 没测多副本复制、没测故障转移、没跑集群模式、没跑性能基准（只有 10k 流水线的粗糙采样）、没跑 valgrind/ASan。
-- IO 线程（`io_threads.c`）只确认了队列拓扑与分工，没实测多线程下的行为（`io-threads` 默认 1，本次验证全是单线程）。
+- ~~IO 线程没实测多线程下的行为~~ 已补（2026-12-13）：`io-threads 4` + 持续负载点火后功能套件 35/35，见上文第 6 节点火策略；仍没测的是多线程下的性能收益（本机 CPU 配额与 Python 客户端瓶颈下数字不可信）。
 - 字段过期在 RDB/AOF 里的具体编码没逐字节对过，只确认了加载时跳过已过期字段的上游测试存在。
 
 ## 补跑清单
@@ -148,4 +149,4 @@ Valkey 就是“如果 Redis 一直保持 BSD-3-Clause、由社区接着往下�
 - `cd valkey && ./runtest --single unit/cluster` 之外的套件：`integration/aof`、`integration/rdb`、`integration/replication`；想补集群：`./runtest-cluster`；想补哨兵：`./runtest-sentinel`。
 - 想验证原子槽位迁移：本地起 3 节点集群，`CLUSTER MIGRATESLOTS` 迁一个槽位，看 MOVED 与数据完整性。
 - 想补 C++ 单元测试：`make -C src test-unit`（本次已跑，991/991 全过）。
-- 想验证 IO 线程：`CONFIG SET io-threads 4` 后重跑自写验证的流水线部分，对比延迟与吞吐。
+- ~~验证 IO 线程~~ 已做（2026-12-13，`test_valkey_iothreads.py` 35/35）：注意轻载不点火，须持续负载或 `io-threads-always-active yes`；延迟/吞吐对比仍未做（环境瓶颈）。

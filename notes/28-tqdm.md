@@ -35,22 +35,23 @@ tqdm 不是“打印进度条的工具”，而是一套**状态机 + 节流 + �
 
 | 文件 | 结果 |
 |---|---|
-| tests_tqdm.py | 85 通过，1 跳过（缺 numpy） |
+| tests_tqdm.py | 85 通过，1 跳过（缺 numpy）→ **补跑后 86 通过、0 跳过（2026-12-13，venv 装 numpy 2.5.5，`test_len` 通过）** |
 | tests_utils.py | 4 通过 |
 | tests_rlock.py | 1 通过 |
 | tests_asyncio.py | 9 通过 |
 | tests_concurrent.py | 13 通过，3 跳过（其一需 Python 3.14+） |
 | tests_main.py | 9 通过 |
 | tests_version.py | 1 通过 |
-| tests_contrib.py | 6 通过，1 跳过（缺 numpy） |
+| tests_contrib.py | 6 通过，1 跳过（缺 numpy）→ **补跑后 7 通过、0 跳过（2026-12-13，`test_enumerate_numpy` 通过）** |
+| tests_rich.py | **补跑 2 通过（2026-12-13，venv 装 rich 15.0.0）** |
 | tests_itertools.py | 6 通过 |
 | tests_contrib_logging.py | 19 通过 |
 | tests_synchronisation.py | 6 通过 |
 | tests_pandas.py | 8 通过（系统 Python，pandas 已装） |
 
-合计 **167 通过、5 跳过**。跳过全是环境原因（venv 里缺 numpy、或需 Python 3.14+），不是代码问题。
+合计 **167 通过、5 跳过**。跳过全是环境原因（venv 里缺 numpy、或需 Python 3.14+），不是代码问题。**2026-12-13 补跑**：venv 装 rich 15.0.0 + numpy 2.5.5（清代理变量逐文件跑），tests_rich.py **2/2 通过**，2 项 numpy 跳过（`tests_tqdm.py::test_len`、`tests_contrib.py::test_enumerate_numpy`）**均通过**，两文件复跑为 86 通过/7 通过、0 跳过；上游合计更新为 **171 通过、3 跳过**（剩 tests_concurrent.py 的 3 项）。旧结论成立。
 
-未跑：tests_rich.py（本机未装 rich）、tests_gui.py / tests_notebook.py（需图形/ipywidgets 环境）、tests_dask.py / tests_keras.py（缺依赖）、tests_perf.py（基准测试，非正确性测试）、tests_tk.py。
+未跑：~~tests_rich.py（本机未装 rich）~~（已补，见上）、tests_gui.py / tests_notebook.py（需图形/ipywidgets 环境）、tests_dask.py / tests_keras.py（缺依赖）、tests_perf.py（基准测试，非正确性测试）、tests_tk.py。
 
 ### 上游套件的一个真问题：合起来跑会挂住（已定位，非库缺陷）
 
@@ -163,7 +164,7 @@ tqdm 不是“打印进度条的工具”，而是一套**状态机 + 节流 + �
 
 ## 诚实缺口
 
-- 上游只跑了 11 个核心测试文件（167 通过）；rich/gui/notebook/dask/keras/tk 扩展未跑（缺依赖），`tests_perf.py` 基准未跑。
+- 上游只跑了 11 个核心测试文件（167 通过）；~~rich~~/gui/notebook/dask/keras/tk 扩展未跑（缺依赖），`tests_perf.py` 基准未跑。**2026-12-13 已补 rich**：装 rich 15.0.0 + numpy 2.5.5 后 tests_rich.py 2/2、2 项 numpy 跳过均通过，上游合计 171 通过、3 跳过；gui/notebook/dask/keras/tk 与 perf 仍未跑。
 - 上游合跑挂住的问题只定位到测试与锁的交互，未向 tqdm 上游提 issue（按既定规矩，不提 issue/PR）。
 - `tqdm/_tqdm.py`（旧版实现，`tqdm.gui` 等还在用）、`notebook.py` 的 ipywidgets 细节、`keras.py`、`dask.py`、`tk.py` 只扫了结构，未逐行读完。
 - 没测真实终端（只用 StringIO + 管道 CLI）、没测 Windows 行为、没跑性能基准（`asv.conf.json` 的基准未跑）。

@@ -15,7 +15,7 @@
 
 | 失败 | 原因（已核实） |
 |---|---|
-| 8× `test_lowlevel.py::test_use_proxy_from_environment`（socks5 环境变量） | 本机没装 PySocks，`urllib3.contrib.socks` 导入失败，requests 的 `SOCKSProxyManager` 桩直接抛 `InvalidSchema("Missing dependencies for SOCKS support.")`，而不是测试期望的 `ConnectionError` |
+| ~~8× `test_lowlevel.py::test_use_proxy_from_environment`（socks5 环境变量）~~ **已补（2026-12-13）** | 原因为本机没装 PySocks，`urllib3.contrib.socks` 导入失败，requests 的 `SOCKSProxyManager` 桩直接抛 `InvalidSchema("Missing dependencies for SOCKS support.")`，而不是测试期望的 `ConnectionError`。补跑：在 `21-requests/.venv` 装 `requests[socks]`（PySocks 1.7.1）+ pytest 9.2.0/pytest-httpbin 2.1.0，清代理变量后单跑该用例，**8/8 通过**（4.60 秒）。旧结论成立：确为缺依赖，非库 bug。 |
 | `test_requests.py::TestRequests::test_proxy_error`、`TestTimeout::test_connect_timeout[×2]`、`test_total_timeout_connect[×2]` | 沙箱禁直接 TCP：连 10.255.255.1 / 假代理时底层报 `PermissionError: Operation not permitted` 或 `BadStatusLine: muse: Other TCP connections is turned off`，到不了 urllib3 的超时/代理错误分支 |
 
 环境准备（为跑上游套件，本机新装的，都记下来）：`pip install --break-system-packages pytest charset_normalizer "pytest-httpbin==2.1.0" "httpbin~=0.10.0" trustme pytest-cov`，得 pytest 9.2.0。沙箱 pip 能联网，这次没走离线。
@@ -91,7 +91,7 @@ requests.get/post/...          # api.py：每次新建 Session，用完即关
 
 ## 诚实缺口
 
-- 没测 SOCKS 代理（本机无 PySocks，上游 8 个相关用例也因此失败）；没测 HTTPS/TLS 校验路径（没搭本地 CA，`verify` 只在 `cert_verify` 代码层读过）；没测 `~/.netrc` 与环境代理变量的端到端（只在 `should_bypass_proxies`/`resolve_proxies`/`select_proxy` 做了单元级验证）。
+- ~~没测 SOCKS 代理（本机无 PySocks，上游 8 个相关用例也因此失败）~~ **已补（2026-12-13）**：venv 装 PySocks 1.7.1 后上游 8 个 socks5 环境变量用例 8/8 通过（见上表；注：仍是假代理连接失败路径，未测真实 SOCKS 服务器转发）；没测 HTTPS/TLS 校验路径（没搭本地 CA，`verify` 只在 `cert_verify` 代码层读过）；没测 `~/.netrc` 与环境代理变量的端到端（只在 `should_bypass_proxies`/`resolve_proxies`/`select_proxy` 做了单元级验证）。
 - `certs.py`、`packages.py`、`help.py`、`_types.py` 只扫了结构；`cookies.py` 的 `MockRequest`/`MockResponse` 与 `create_cookie`/`morsel_to_cookie` 没逐行读；`utils.py` 的 `get_encodings_from_content`（已标 3.0 删除）只读了声明。
 - 自写验证的服务器不解析 chunked 请求体（只读 `Content-Length` 的字节），流式上传体的端到端只覆盖到“发出 + 服务器收到”这一层；没测超大文件上传、没测 `Session` 本身的 pickle。
-- 上游 13 个失败全是环境原因（见上表），不是库的问题；但 `test_proxy_error` 等 5 个失败里沙箱代理的干扰没法在本机排除，结论是“按上游测试意图应通过”，留待有直连网络的环境复核。
+- 上游 13 个失败全是环境原因（见上表），不是库的问题；其中 8 个 SOCKS 已于 2026-12-13 补跑通过，剩 5 个；但 `test_proxy_error` 等 5 个失败里沙箱代理的干扰没法在本机排除，结论是“按上游测试意图应通过”，留待有直连网络的环境复核。

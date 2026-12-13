@@ -84,7 +84,7 @@ GCC/Clang 的管线是 前端 → IR → 优化 → 后端；tcc 只有一遍：
 
 - 全量 `make test` 就是上游的全部套件，已全跑；但 `tests2` 里 137 个用例只核对了通过数，未逐个读期望文件。
 - 没测：ARM/ARM64/RISC-V 后端（本机 x86_64，cross-test 只做了交叉编译冒烟、没跑目标码）；Windows（PE 后端 `tccpe.c`）和 macOS（Mach-O 后端）未测；`-b` 只测了栈数组越界，没测堆、全局量；`-pthread`/`-fsanitize` 等未测；性能只做了编译速度，没做生成代码的运行速度对比（tcc 生成的代码不优化，预期明显慢于 gcc -O2，未量化）。
-- ex4（X11 示例）编不过：缺 `-lX11`（`unresolved reference to 'XOpenDisplay'`），沙箱无 X 环境，属环境原因。
+- ~~ex4（X11 示例）编不过：缺 `-lX11`（`unresolved reference to 'XOpenDisplay'`），沙箱无 X 环境，属环境原因。~~ **已补（2026-12-13）**：系统已有 `libx11-dev 2:1.8.7-1ubuntu0.1`（dpkg 核实，未重装）；`tcc examples/ex4.c -lX11 -o ex4` 编译链接成功（4,916 字节 ELF，`ldd` 显示 `libX11.so.6`）；无 DISPLAY 时运行按预期报 `Could not open X11 display` 退出 1；本机有 Xvfb，`xvfb-run -a -s "-screen 0 1024x768x24" ./ex4` 真跑通，输出 `X11 display opened. width=1024 height=768 depth=24` 退出 0；`tcc -lX11 -run ex4.c` 在 800x600 Xvfb 下同样跑通。注意 `-lX11` 须放在 `-run` 的源文件之前，`tcc -run ex4.c -lX11` 仍报 unresolved reference。
 - 发现 1、2 未向 tinycc 提 issue（按 lab 规矩不提 issue/PR）。
 
 ## 补跑清单
@@ -93,4 +93,4 @@ GCC/Clang 的管线是 前端 → IR → 优化 → 后端；tcc 只有一遍：
 2. `-b` 越界检查补测堆分配（malloc 的块）与全局数组。
 3. 生成代码性能：同一段数值循环用 tcc 与 gcc -O2 各编一份，比运行时间。
 4. 发现 1 的上游状态：查 tinycc 的 mob 分支/Changelog 是否已有人提过 `__GNUC__` 预定义问题（仓库是 mob 快照，0.9.28rc 未正式发布）；若提 issue，附最小复现（见上）。
-5. ex4：装 libx11-dev 后 `-lX11` 编译并跑（需 X server 或 Xvfb）。
+5. ~~ex4：装 libx11-dev 后 `-lX11` 编译并跑（需 X server 或 Xvfb）。~~ 已于 2026-12-13 完成，见诚实缺口一节。

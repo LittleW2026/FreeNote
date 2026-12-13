@@ -83,20 +83,29 @@
 - `./lib/...` + `./backend/local` + `./backend/memory`：**32 个包全过，0 失败**（`backend/local` 0.465 秒、`backend/memory` 0.036 秒等）。
 - 没跑的：`./backend/<云端>` 各后端集成测试（要真实云凭证/联网，沙箱无）、`fstest/test_all`（全后端矩阵）、`cmd/bisync` 集成测试（要两个可写 remote，本地后端可跑但耗时，见补跑清单）。
 
+### 缺口补测（2026-12-13）：bisync + crypt 本地实测 25/25
+
+二进制此前已被清理，用缓存重建 1 分 37 秒（147MB，`GOMAXPROCS=2 GOFLAGS=-p=2`）。自写 `67-rclone/test_rclone_bisync_crypt.sh`，全部本地后端、清代理离线跑，**25/25 全过**：
+
+- **bisync**（隔离 `--workdir`，两本地目录）：首次 `--resync` 对齐 6 文件（含嵌套）；随后 p1 改 f1、p2 新增 new.txt、p2 删 f5，一次 bisync 三向传播全对（修改/新增/删除）；无变更再跑退出 0 且无 conflict 文件；两边同改 f2 + `--conflict-resolve newer`：winner（p2 较新版）落两边，loser 改名保留为 `p1/f2.txt.conflict1` 且内容是 p1 旧版，未丢失——与笔记里“冲突靠改名留副本”的判断一致。
+- **crypt**（standard 文件名加密，密码经 `rclone obscure` 入临时配置，remote 指向本地目录）：copy 3 文件（含嵌套、50KB 随机 blob）后原始目录看不到明文文件名、密文里 grep 不到明文标记；`lsf`/`cat` 还原明文名与内容；copy 回本地 `diff -r` 与明文完全一致；错密码 `cat` 退出码 3 读不出明文；`rclone check` 明文 vs `secret:` 退出 0。
+- **上游 crypt 单元子集**：`go test -run 'Test(Encrypt|Decrypt|Encode|Decode|Key|EncDec|DecryptedSize|EncryptedSize)' ./backend/crypt/` **25/25 PASS**（4.76 秒，含 1/32/4096/65536/65537 字节加解密往返、三套文件名编码）。
+- **上游 crypt 全量包测试未过（如实记）**：`go test ./backend/crypt/` 跑了 306 秒后 FAIL，尾部报错 `Unexpected file "test metadata moved.txt"` + `Warning: this should produce fs.ErrorDirNotFound`（fstests 集成套件）。该包的 TestStandardBase32/64/32768 等变体共用同一 tempdir 名 `rclone-crypt-test-standard`，疑似变体间残留串扰或 overlayfs 元数据时序问题；只留了 tail 输出、未定位到具体子测试，不下“上游 bug”结论。冒烟 + 单元子集均过，crypt 基本面无恙。
+
 ## 诚实缺口
 
 - 没测任何真实云后端（S3/Drive/Dropbox 等）：无凭证、无外网；`backend/s3` 等包的单元测试也没跑。
 - VFS 挂载（`rclone mount`）没实测：沙箱无 FUSE 设备；`vfs` 包测试没跑。
-- `bisync` 双向同步、`rclone serve` 各协议、`crypt` 加密后端只读了代码没跑通。
-- `go test ./...` 全量没跑（400+ 包，编译+跑耗时太长）；只跑了 `fs/...`、`lib/...`、`backend/local`、`backend/memory`。
+- ~~`bisync` 双向同步、`crypt` 加密后端只读了代码没跑通~~（2026-12-13 已补测，见上：自写 25/25 + crypt 单元子集 25/25；bisync 上游集成测试 `cmd/bisync` 仍未跑，crypt 全量 fstests 套件 FAIL 未定位）；`rclone serve` 各协议仍只读了代码。
+- `go test ./...` 全量没跑（400+ 包，编译+跑耗时太长）；只跑了 `fs/...`、`lib/...`、`backend/local`、`backend/memory`，及补测的 `backend/crypt`（单元子集过、全量 FAIL 见上）。
 - `rclone check --download`、带宽限速 `--bwlimit`、重试退避的故障注入都没实测。
 
 ## 补跑清单
 
 1. 上游全量：`RCLONE_CONFIG=/notfound go test ./...`（预计 20–40 分钟，内存紧张时分批跑；`go test` 自带缓存，第二次很快）。
-2. `cmd/bisync` 集成测试：`go test ./cmd/bisync/`，本地后端可跑，验证双向同步与冲突处理。
+2. `cmd/bisync` 集成测试：`go test ./cmd/bisync/`，本地后端可跑，验证双向同步与冲突处理。（2026-12-13 自写 bisync 冒烟已覆盖 resync/双向传播/冲突，上游集成套件仍未跑。）
 3. `vfs` 包测试：`go test ./vfs/`（需 FUSE 环境，沙箱可能不支持）。
-4. `crypt` 后端冒烟：`rclone copy` 到 `:crypt:` 覆盖的本地目录，确认文件名加密 + 内容加密后可解密读回。
+4. ~~`crypt` 后端冒烟~~（2026-12-13 已做，25/25 含 crypt 往返；全量 fstests FAIL 尚未定位，见缺口补测）。
 5. 云端后端：任选一个有免费额度的（如 S3 兼容的 Cloudflare R2 / Backblaze B2）配好凭证后跑 `go test ./backend/s3/` 的单元部分；集成测试用 `go run ./fstest/test_all -backends s3`。
 6. `rclone mount`：有 FUSE 的机器上挂本地后端，跑读写冒烟。
 

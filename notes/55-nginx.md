@@ -204,10 +204,36 @@ prove <62 个精选测试文件>
 
 前置依赖：SSL 测试要 Perl 的 IO::Socket::SSL + Net::SSLeay，本机没有，`apt-get install -y libio-socket-ssl-perl libnet-ssleay-perl` 装好。
 
+## 补跑（2026-12-13，缺口优先批）
+
+在原 configure 参数上加 `--with-http_addition_module --with-http_sub_module
+--with-http_dav_module --with-mail --with-mail_ssl_module` 重建（`make -j2`，
+二进制 6.7 MB，模块数 85 → 95），串行 prove、清代理变量、
+`TEST_NGINX_GLOBALS="user root;"`，结果：
+
+- 原先跳过的 4 个文件全过：addition.t、addition_buffered.t、sub_filter.t、
+ dav.t，共 **4 文件 / 142 断言 PASS**。
+- 顺带扩跑 sub/dav 变体与 mail 冒烟：sub_filter_buffering/merge/multi/multi2、
+ dav_chunked、dav_utf8、mail_pop3、mail_imap、mail_smtp、mail_capability
+ 该批共 12 文件 / 211 断言 PASS（10 过、2 跳）（sub_filter_slice 因没编 slice 模块跳过、
+ sub_filter_ssi 因没编 xslt 跳过；sub_filter_perl 因没编 perl 跳过）。
+- mail 再扩一档：mail_auth_wait、mail_error_log、mail_max_errors、
+ mail_proxy_protocol、mail_proxy_smtp_auth、mail_smtp_greeting_delay、
+ mail_smtp_xclient、worker_shutdown_timeout_mail 该批共 10 文件 / 97 断言 PASS（8 过、2 跳）
+ （mail_imap_ssl、mail_ssl、mail_resolver、mail_ssl_conf_command、
+ mail_ssl_session_reuse 因测试框架报 no socket_ssl* 跳过，未验证 mail TLS）。
+
+更正旧结论：原文「编译进 85 个模块：……mail」不准——原 configure 没有
+`--with-mail`，mail 当时根本没编进去，85 是总数对、构成写错了；
+本次加 mail 后才是真编进（95 个）。
+
 ## 诚实缺口
 
-- 全量 514 个测试文件没跑，只跑了 62 个精选文件（全量在沙箱 1.5 核上按实测速率约需 90 分钟，未等完）。
-- addition/sub/dav 三个模块没编译，相关 4 个测试文件跳过；HTTP/3（QUIC）没编（要 BoringSSL/QuicTLS，未尝试）；mail 代理模块没测。
+- 全量 514 个测试文件没跑，只跑了 62 个精选文件 + 本次补跑的
+ addition/sub/dav/mail 相关文件（全量在沙箱 1.5 核上按实测速率约需 90 分钟，未等完）。
+- ~~addition/sub/dav 三个模块没编译~~（2026-12-13 已补，见上）；
+ HTTP/3（QUIC）没编（要 BoringSSL/QuicTLS，未尝试）；
+ ~~mail 代理模块没测~~（2026-12-13 已测 pop3/imap/smtp 冒烟，mail TLS 仍跳过未测）。
 - 性能基准没跑（本机无 wrk/ab 压测对照）；只在回环上测，没做真实多机负载。
 - 内部只精读了主干链路（main/cycle/事件循环/请求状态机/8 阶段/upstream/内存池/配置解析），`ngx_http_parse.c` 的逐字节状态机、`ngx_event_openssl.c`（约 7k 行）的 TLS 细节、`ngx_http_proxy_module.c`（约 5.5k 行）的缓存实现只扫过结构。
 

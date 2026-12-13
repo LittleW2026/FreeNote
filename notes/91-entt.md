@@ -99,7 +99,7 @@ storage<T> : basic_sparse_set<Entity> 组件池 = 稀疏集 + 紧凑数组
 - 性能宣称（“比竞品快、内存更省”）未实测，README 自己也拒绝贴 benchmark 对比；benchmark 目标未跑。
 - snapshot/lib 两个可选测试目标未跑（都要 FetchContent 联网拉 cereal/cr）。
 - 只读了核心头文件与文档，未细读 `meta.hpp` 全文（1,848 行）、`view.hpp`/`group.hpp` 的迭代器细节、`snapshot` 的 archive 协议、`flow` 的同步点插入逻辑。
-- 未验证 `single_include/entt/entt.hpp` 是否与 `src/` 完全一致（脚本生成，正常应一致）。
+- ~~未验证 `single_include/entt/entt.hpp` 是否与 `src/` 完全一致（脚本生成，正常应一致）~~ **已补（2026-12-13），且推翻原假设：不一致，仓库里的 single_include 是旧版。** 在副本目录跑 `python3 scripts/amalgamate.py -c scripts/config.json -s . -v yes` 重新生成后与仓库版 diff：生成版 91,768 行 / 2,779,080 字节，仓库版 116,037 行 / 3,613,213 字节，diff 为生成版独有 3,797 行、仓库版独有 28,066 行，SHA256 不同。根因是版本没跟上：`src/entt/config/version.h` 为 4.1.0，仓库 `single_include/entt/entt.hpp` 里 `ENTT_VERSION_MINOR` 仍为 0（即 4.0.0）；结构上仓库版还含 src 已移除的 `stl/cmath.hpp`、`stl/ios.hpp`、`stl/limits.hpp`、`stl/ostream.hpp`、`stl/sstream.hpp` 等旧包装头，生成版则有新增的 `stl/cassert.hpp`、`stl/compare.hpp`。冒烟编译（registry 建实体、挂 `int` 组件读回 42）三路都过：src 版与新生成版打印 `4.1.0 42`，仓库 single_include 版打印 `4.0.0 42`——即 single_include 能用，但用的是上一小版本的代码，与 src 不是同一份。原克隆未改动（生成在副本目录）。
 
 ## 补跑结果（2026-12-12）
 

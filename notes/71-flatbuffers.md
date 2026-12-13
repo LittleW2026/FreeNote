@@ -56,11 +56,11 @@ FlatBuffers 是 Google 的跨平台序列化库，核心卖点一句话：**序�
 - 只跑了 C++ 和 Python 两个语言的上游套件；Go/Rust/Java/TypeScript 等 13 个语言的套件没跑（要各自工具链，时间不够，`ctest` 本来也只覆盖 C++）。
 - gRPC 测试（`grpctest`）默认关闭，没跑；benchmarks 没编。
 - fuzz 测试只跑了上游套件里带的种子用例，没单独跑 libFuzzer。
-- schema 演进只验证了上游 `evolution_test`（v1/v2），自写验证里没单独做新老 schema 互读。
+- ~~schema 演进只验证了上游 `evolution_test`（v1/v2），自写验证里没单独做新老 schema 互读。~~ **已补（2026-12-13）**：自写 `71-flatbuffers/test_flatbuffers_evolution.py`（flatc 25.12.19 现场生成 Python 代码，三版 schema：v1 `name/age=30/scores`，v2 尾部追加 `email/level=7`，v3 把 `age` 标 `(deprecated)`），**13/13 通过、两遍一致**：v1 写→v2 读公共字段 intact、新字段 `email=None`/`level=7`（默认值）；v2 写→v1 读公共字段 intact、多余字段忽略；默认值省略上 wire 后双向读回默认值；v3（不写 age）→v1 读 age 回落默认 30、其余 intact，v1 数据→v3 读公共字段 intact 且生成 API 已无 `Age` 访问器；`flatc --json --raw-binary` 用 v2 schema 读 v1 bin、用 v1 schema 读 v2 bin 均成功（后者输出不含 email）。buffer 大小 v1 52B / v2 84B / v3 80B。
 - 没测大 buffer（>2GB 需要 64 位偏移，`--gen-64bit` 相关测试在 `tests/64bit/`，flattests 里已覆盖一部分）。
 
 ## 记录位置
 
 - 理解总结 + 实测 + 缺口：`71-flatbuffers/README.md`（本文件）
-- 自写验证：`71-flatbuffers/test_flatbuffers_verify.cpp`（C++，35 项）、`test_flatbuffers_verify.py`（Python，10 项 + 建 buffer 供 C++ 读回）、`verify.fbs`、`verify.json`、生成的 `cppgen/verify_generated.h`、`pygen/Verify/`、`cpp_person.bin`、`py_person.bin`、`verify.bin`
+- 自写验证：`71-flatbuffers/test_flatbuffers_verify.cpp`（C++，35 项）、`test_flatbuffers_verify.py`（Python，10 项 + 建 buffer 供 C++ 读回）、`test_flatbuffers_evolution.py`（schema 演进互读，2026-12-13，13/13）、`verify.fbs`、`verify.json`、生成的 `cppgen/verify_generated.h`、`pygen/Verify/`、`cpp_person.bin`、`py_person.bin`、`verify.bin`
 - 克隆：`flatbuffers/`（commit `5eb190f0`）；构建在 `~/tmp-build/flatbuffers-build`（`flatc`、`flattests`、`flatsample*`）

@@ -120,14 +120,25 @@ ascii-auth、ascii-auth2、refhang、slabhang、issue_* 12 个、udp），共
 `evictions.t` 用 `-m 3` + 65KB value 验 `stats items` 驱逐计数，与自写驱逐
 验证互相印证。
 
+## 补跑（2026-12-13，缺口优先批）：extstore
+
+extstore 代码已在现有二进制里，无需重建。清代理变量、`TMPDIR` 指到 /home 下，
+串行 prove 跑全部 11 个 extstore 相关 .t：extstore.t（5 个子测试组，30 秒）
++ binary-extstore、chunked-extstore、error-extstore、extstore-buckets、
+extstore-cas、extstore-jbod、extstore-overdel、extstore-start、
+extstore-tiered、extstore-tiered2（10 文件 / 45,975 测试，131 秒），
+合计 **11 文件 / 45,980 测试全部 PASS**。extstore-start 输出的
+「supplied ext_path has zero size」等是该测试故意喂坏参数的预期报错，非失败。
+与旧结论一致，无推翻。
+
 ## 诚实缺口
 
 - proxy（Lua，`--enable-proxy`，约 25 个 proxy*.t）、TLS（ssl_*.t）、
- SASL（binary-sasl.t）未构建未测；extstore 相关约 10 个 .t 本次范围外未跑
- （extstore 代码已编进二进制，但没跑它的回归）。
+ SASL（binary-sasl.t）未构建未测；~~extstore 相关约 10 个 .t 未跑~~
+ （2026-12-13 已补跑 11 个文件全过，见上）。
 - `drive_machine` 状态机主体、`proto_bin.c`、extstore/proxy/crawler/
  slabs_mover/restart 仍是结构级阅读，未逐行精读；二进制协议只靠上游
  binary.t/binary-get.t 覆盖，自写验证只走文本 + meta。
 - 没做性能测量（多线程扩展性、slab 内碎片率）；分段 LRU 的 HOT/WARM/COLD
  迁移只靠上游 lru*.t 覆盖，自写未直接观测段间移动。
-- `t/` 共 114 个 .t 文件，本次跑了 59 个；issue_* 只挑了 12 个。
+- `t/` 共 114 个 .t 文件，已跑 59 + extstore 11 = 70 个；issue_* 只挑了 12 个。

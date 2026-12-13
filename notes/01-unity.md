@@ -19,8 +19,13 @@
 
 ## 没做成的事（老实记下来）
 
-- Unity 上游自己的测试套件没跑起来：它的 Makefile 靠 Ruby 脚本生成 Runner，
- 这台机器没有 Ruby，我没装。核心库本身不依赖 Ruby，只有 Runner 生成器依赖。
+- ~~Unity 上游自己的测试套件没跑起来：它的 Makefile 靠 Ruby 脚本生成 Runner，
+ 这台机器没有 Ruby，我没装。~~ **已补（2026-12-13）**：apt 装 Ruby 3.2.3 后在
+ `unity/test/` 跑 `make test`（Runner 由 Ruby 现场生成，清代理变量），8 个套件
+ 全部 OK：arrays 274、core 26、doubles 101、floats 102（3 Ignored）、
+ integers 258、integers_64 55、memory 14、strings 42，合计 **872 Tests
+ 0 Failures 3 Ignored**。核心库本身不依赖 Ruby，只有 Runner 生成器依赖——
+ 旧结论成立。
  这是第一个教训：读 README 时要分清“库本身的依赖”和“开发/测试工具链的依赖”。
 
 ## 经验和教训（可直接用到 目标 F103 仓库）

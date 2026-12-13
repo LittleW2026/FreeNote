@@ -3,7 +3,7 @@
 - **状态**：分析 + 实测全部完成，**已计入完成数**（21 个补跑的第十六个，重量档第二个；2026-12-12 11:09 CST 统一批准 21 个都跑）。
 - **版本**：v2.1.0-dev1（shell 自报 `v2.1.0-dev1 (Development Version) c6715210e0`），commit `c6715210e093fd065360017c63d88cff93439a52`，MIT，Star 43,975。
 - **规模（只读统计）**：`src/` 下 1,747 个 `.cpp`；`test/` 下 7,173 个 sqllogictest `.test` 文件 + 947 个 `.test_slow`；公开 C API 头 `src/include/duckdb.h` 共 10,411 行；测试运行器 `--list-tests` 共列出 10,762 个测试。
-- **实验记录**：`65-duckdb/test_duckdb_verify.sql`（自写 SQL 验证 32 项）、`65-duckdb/test_duckdb_verify.cpp`（自写 C++ API 验证 21 项）、`65-duckdb/test_duckdb_kill9.py`（kill -9 WAL 重放检查，补跑时新增）；克隆在 `duckdb/`（未改动）；构建目录 `~/tmp-build/duckdb-build`。
+- **实验记录**：`65-duckdb/test_duckdb_verify.sql`（自写 SQL 验证 32 项）、`65-duckdb/test_duckdb_verify.cpp`（自写 C++ API 验证 21 项）、`65-duckdb/test_duckdb_kill9.py`（kill -9 WAL 重放检查，补跑时新增）、`65-duckdb/test_duckdb_mvcc.cpp`（多连接 MVCC 41 项，2026-12-13 缺口补测，链接已有构建的 `libduckdb.so`）；克隆在 `duckdb/`（未改动）；构建目录 `~/tmp-build/duckdb-build`。
 
 ## 理解总结：它是什么
 
@@ -36,7 +36,7 @@ DuckDB 是一个**嵌入式分析型数据库（OLAP）**：没有服务器、�
 - **块大小 256 KiB**（`DEFAULT_BLOCK_ALLOC_SIZE 262144`，`storage_info.hpp`）；**行组 122,880 行**（`DEFAULT_ROW_GROUP_SIZE 122880`）：表按行组切分，每个行组内按列存成若干列段（column segment），每个列段独立压缩。
 - **压缩编码**（`src/storage/compression/`）：ALP/ALPRD（浮点专用，ALP 是 DuckDB 论文里那套）、bitpacking（位打包）、Chimp（浮点时间序列）、dictionary + FSST（字典+快速字符串压缩）、RLE、Patas、Roaring（位图）、zstd，以及不压缩。编码按列的数据特征自动选；统计信息（min/max、zonemap）存在段元数据里，查询时先剪枝、再解压。
 - **持久化**：`SingleFileBlockManager` 管文件内的块分配；`BufferManager`（`standard_buffer_manager.cpp`）管内存中的页缓存与淘汰；写路径是 **WAL + checkpoint**：写操作先记 WAL（`write_ahead_log.cpp`、`wal_replay.cpp`），定期 checkpoint 把 WAL 里的变更合并进主文件。崩溃后重放 WAL 恢复。
-- **MVCC**：`DuckTransactionManager` + `UndoBuffer` + 版本链（`src/storage/table/chunk_info.hpp`：insert/delete/update info）。读事务看到的是快照，写事务的修改先记在 undo buffer 里；同一时刻只允许一个写事务（单写者多读者——这是嵌入式定位的取舍：不要分布式锁的复杂度）。
+- **MVCC**：`DuckTransactionManager` + `UndoBuffer` + 版本链（`src/storage/table/chunk_info.hpp`：insert/delete/update info）。读事务看到的是快照，写事务的修改先记在 undo buffer 里。**更正（2026-12-13 多连接实测，见下文补测节）**：原稿写"同一时刻只允许一个写事务（单写者多读者）"不准确——进程内多连接可以并发写事务，冲突按行乐观检测；真正的"单写者"是进程级文件锁，第二个进程连只读打开都被拒。
 
 ## 扩展：核心小、可插拔
 
@@ -76,10 +76,23 @@ DuckDB 是一个**嵌入式分析型数据库（OLAP）**：没有服务器、�
 
 `./test/run --workers 2 'test/sql/aggregate/aggregates/*' 'test/sql/join/*' 'test/sql/optimizer/*' 'test/sql/function/string/*' '[appender]'`（共 774 个，跑 1,618 秒）：**737 通过、3 失败、17 跳过（1 个部分跳过）、12 未跑**。3 个失败全是 `.test_slow` 的内存环境问题、非库 bug：`string_agg_fallible` 与 `test_translate_large` 的 worker 被 OOM killer 杀（信号 9），`approx_top_k_state_spilling` 超测试自设的 30.5MiB 内存上限（`could not allocate block of size 256.0 KiB`）。跳过含 `require tpch` 9 个、`require windows` 1 个、一个自述「分配 9GB、release 构建跑约 40 秒」的测试。12 未跑是被杀批次里的连带。
 
+### 缺口补测：多连接 MVCC（2026-12-13，`test_duckdb_mvcc.cpp` 41/41）
+
+复用已有 -O0 构建的 `libduckdb.so` 动态链接（`g++ -O0 -I../duckdb/src/include -L~/tmp-build/duckdb-build/src -lduckdb -Wl,-rpath,...`，比静态配方轻得多），文件库双连接 A/B 交错实测：
+
+- **快照隔离**：A 事务内读 id1=100，B 自动提交改成 101 后 A 仍读 100，A 提交后才读到 101。
+- **未提交不可见**：A 改 id2=201 未提交时 B 读 200；A 回滚后双方都是 200。A 删 id3 未提交时 B 仍能看到该行。
+- **同行写-写冲突在写时报错**：A 改 id1 未提交，B 改同一行立刻 `TransactionContext Error: Conflict on update!`；删-改冲突同理。A 提交后 id1=111，先写者胜。
+- **不同行并发写双双提交**：A 改 id1、B 改 id2，两个写事务同时开着、先后提交全成功（112/202）——**推翻原稿"同一时刻只允许一个写事务"的说法**，进程内是行级乐观并发，不是单写者。
+- **PK 冲突在提交时才爆**：A 事务内插入 id=3 未提交，B 自动提交插入同 PK 先成功，A 提交时 `Failed to commit: PRIMARY KEY or UNIQUE constraint violation: duplicate key "3"`，最终只剩 B 的行。注意与同行 update 冲突的时机不同：update 冲突写时报、唯一键冲突提交时报。
+- **只读事务**：`BEGIN TRANSACTION READ ONLY` 内写被拒（`transaction is launched in read-only mode`）。
+- **并发冒烟**：4 读线程各一连接 ×200 次聚合 + 1 写线程 50 次更新，零错误；最终 id2=252（202+50）账对得上。
+- **多进程是另一回事**：一个 shell 进程占着文件库时，第二个进程读写打开和 `-readonly` 打开都被文件锁拒绝（`Could not set lock on file ... Conflicting lock is held in ... (PID ...)`，退出码 1）；占用进程退出后恢复正常。所以"单写者"只在进程粒度成立，进程内多连接 MVCC 是真并发。
+
 ## 诚实缺口
 
 - **-O0 构建，没有性能数字**：TPC-H/TPC-DS 没跑，向量化与并行加速比未实测；要测性能须 -O3 重构建（约 2 小时起），本次不做。
 - 上游只跑了 774/10,762 的精选子集；`[api]` 868 个 C++ 测试没跑（appender 34 个跑了，自写 C++ 21 项覆盖了主要 API 面）。
-- 没测多连接 MVCC（两连接同时读写、写冲突表现）；kill -9 只测了单连接 WAL 重放。
+- ~~没测多连接 MVCC~~ 已补（2026-12-13）：双连接快照/同行冲突/不同行双写/PK 提交时冲突/删-改冲突/只读事务/并发冒烟 41/41，多进程文件锁另测；kill -9 仍只测了单连接 WAL 重放。
 - 没测扩展动态加载与联网扩展（httpfs、postgres 扫描器等，沙箱无外网）。
 - EXPLAIN 只核对了 filter pushdown 一项计划形状，其余优化器改写未逐条核对。

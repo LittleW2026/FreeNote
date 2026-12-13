@@ -94,7 +94,7 @@ Git 是分布式版本控制系统，几乎所有开源项目（包括本实战�
 
 最终结果：**PASS=70 FAIL=0**。
 
-### 上游测试（范围验证）：3,785 项，1 失败（环境原因）
+### 上游测试（范围验证）：3,785 项，root 跑 1 失败（环境原因；2026-12-13 以 nobody 重跑 t1300 后清零）
 
 25 个测试文件，`prove -j4` 跑：
 
@@ -104,7 +104,7 @@ Git 是分布式版本控制系统，几乎所有开源项目（包括本实战�
 | t1006-cat-file.sh | cat-file | ok |
 | t1007-hash-object.sh | hash-object | ok |
 | t1010-mktree.sh | mktree | ok |
-| t1300-config.sh | 配置系统（527 项） | **1 失败**（见下） |
+| t1300-config.sh | 配置系统（527 项） | root 跑 1 失败；2026-12-13 以 nobody 重跑 **527/527 全过**（见下） |
 | t1400-update-ref.sh | update-ref | ok |
 | t1500-rev-parse.sh | rev-parse | ok |
 | t2018-checkout-branch.sh | checkout 分支 | ok |
@@ -126,12 +126,15 @@ Git 是分布式版本控制系统，几乎所有开源项目（包括本实战�
 | t4216-log-bloom.sh | log 布隆过滤 | ok |
 | t7400-submodule-basic.sh | 子模块基础（124 项） | ok |
 
-**唯一失败：t1300-config.sh 第 527 项 `refuse to "overwrite" a read-only file`**。该测试是 `POSIXPERM` 标记的：把全局配置文件 `chmod a-w` 后，`git config set` 应当被拒绝。但本机以 root 运行，root 绕过只读权限位，写入成功。纯沙箱 root 环境产物，非 git 缺陷；同类 root 权限问题此前在 sqlite（#13）、postgres（#56 分析）里也出现过。
+**唯一失败（已补跑清零）：t1300-config.sh 第 527 项 `refuse to "overwrite" a read-only file`**。该测试是 `POSIXPERM` 标记的：把全局配置文件 `chmod a-w` 后，`git config set` 应当被拒绝。但本机以 root 运行，root 绕过只读权限位，写入成功。纯沙箱 root 环境产物，非 git 缺陷；同类 root 权限问题此前在 sqlite（#13）、postgres（#56 分析）里也出现过。
+
+**2026-12-13 缺口补跑**：把已构建的 git 树 reflink 复制到 `~/tmp-build/git-nobody` 并 `chown -R nobody:nogroup`（原树权限未动；副本里 `GIT-BUILD-OPTIONS` 与 `bin-wrappers/*` 的原树绝对路径改指副本），清代理变量、`HOME`/`TMPDIR` 指到 `/home` 下 nobody 专属目录，以 `nobody`（uid 65534）重跑 `./t1300-config.sh`：**527/527 全过**（`# passed all 527 test(s)`，日志 `~/tmp-build/t1300-nobody.log`），第 527 项只读文件拒绝写入通过。旧结论「纯 root 环境产物」得到实测证实，未被推翻；25 个代表文件至此无未清失败。
 
 C 单元测试：`t/unit-tests/bin/unit-tests`，**267/267 全过**。
 
 ## 三、诚实缺口
 
+- ~~t1300 第 527 项因 root 失败~~ **已补（2026-12-13）**：以 nobody 重跑 t1300，527/527 全过，见上文。
 - **全量 `make test` 没跑**：1,063 个测试文件，只跑了 25 个有代表性的。http/https、svn、cvs、send-email、daemon、p4、gitweb 等需要网络或外部工具的测试一律未跑（且 `NO_CURL=1` 构建下 http 测试本来就跑不了）。
 - **性能基准没跑**：没有对大仓库做 clone/fetch/log 的耗时对比，没有测 pack-objects 的 delta 效率。
 - **reftable 只跑了基础测试**，没把它设为默认后端跑全流程；fsmonitor、scalar、partial clone 的大规模场景没测。

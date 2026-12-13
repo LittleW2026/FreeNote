@@ -77,5 +77,5 @@
 
 - 发现：API 不是 `std::unordered_map` 的完全替代——无 `bucket_count()`（用 `mask()+1` 代替）、构造函数 `bucket_count` 参数被忽略；顺序 int 键的哈希均匀性偏离 23.2%，刚过自设阈值。
 - 发现：作者已弃坑，继任者是 `ankerl::unordered_dense`；这个仓库的价值在原理和历史地位，不建议新项目直接依赖。
-- 缺口：`bench` 套件因沙箱禁 `perf_event_open` 没跑成（环境原因，已定位到系统调用一级）；没跑 sanitizer 构建（`RH_sanitizer` 选项存在，未启用）；没测 32 位构建。
+- 缺口：`bench` 套件因沙箱禁 `perf_event_open` 没跑成（环境原因，已定位到系统调用一级）；~~没跑 sanitizer 构建（`RH_sanitizer` 选项存在，未启用）~~ **已补（2026-12-13）**：单独构建目录 `cmake -DCMAKE_BUILD_TYPE=Release -DRH_sanitizer=ON`（g++ 13.3，GNU 路径实际启用 `-fsanitize=address` + `-fsanitize=undefined,float-divide-by-zero,float-cast-overflow` + `-fsanitize=pointer-compare,pointer-subtract`，gold 链接，`-j2` 构建约 4.4 分钟），只跑默认单元测试（未跑 bench）：**127 个用例全过、0 失败、73 跳过（基准）；2,164,892 个断言全过**，`ASAN_OPTIONS=detect_leaks=1`、`UBSAN_OPTIONS=halt_on_error=1` 下无任何 sanitizer 报告，exit 0，约 3.8 秒。断言数比非 sanitizer 版的 2,164,754 多 138，应是随机种子相关用例的断言数浮动，非失败。没测 32 位构建。
 - 补跑清单：无。本项目已完成计入，无需补跑。`bench` 套件如需在有 perf 权限的机器上跑：`./build/rh --no-skip --test-suite=bench`。

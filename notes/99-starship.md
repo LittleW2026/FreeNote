@@ -65,10 +65,23 @@ edition 2024，MSRV 1.95（注释说只是提示、只支持最新版）。关�
 - **配置即 TOML + 格式串小语言**：把「长相」完全数据化，preset 就是一份 TOML，用户分享主题=分享文件；代价是用户要学一门小语言，条件组/文本组的心智负担不低。
 - **失败一律降级**：TERM=dumb、坏配置键、扫描超时、命令超时、模块不匹配——全部是「少显示」而非报错，prompt 是基础设施，绝不能因为一个模块挂掉让用户没法打字。
 
+### 缺口补测（2026-12-13）：release 延迟 + bash/zsh init 真 source
+
+`cargo build --release -j2` 8 分 35 秒成功（lto+codegen-units=1，产物 12 MB vs debug 341 MB）。自写 `test_starship_release_init.sh`（隔离 HOME、空配置、清代理）**5/5 全过**，延迟部分连跑两次数字稳定：
+
+| 场景（prompt，warmup 5 + N=30） | release 中位 | debug 中位 |
+|---|---|---|
+| 空目录 | **5.3–6.2 ms**（min 5.0） | 10.4–10.6 ms |
+| starship 仓库目录 | **62.9–66.3 ms**（min 32.2、均值约 58） | 604–610 ms |
+
+- 仓库目录 release 约为 debug 的 1/10，兑现了此前“release 应小一个量级”的预期；空目录只快约 2 倍——进程启动 + 模块探测的固定成本占大头，优化空间不在代码生成。仓库目录 release 的 `timings`：git_status 31 ms（debug 时 565 ms）、directory 11 ms（debug 时 149 ms），仍是 git_status 独大；中位数（约 63）明显高于 min（32），overlay 文件系统上 gix status 抖动不小。注意与此前 debug 数字（仓库 644–694 ms、家目录 61 ms）口径不同：本次是隔离 HOME + 空配置的同条件 A/B，家目录场景未复测。
+- **bash init 真 source**：非交互 `eval "$(starship init bash)"` 后 PROMPT_COMMAND 含 starship、`starship_precmd` 已定义、手动 precmd 后 PS1 非空且含目录；交互 `bash -i` 经隔离 HOME 的 `.bashrc` source 后 PS1 展开含目录名。注意 `-c` 模式下 PROMPT_COMMAND 不会在命令前自动跑，须手动调 precmd 才有 PS1——这是 shell 语义不是 starship 的问题。
+- **zsh init 真 source**：`eval "$(starship init zsh)"` 后 `precmd_functions` 含 **`prompt_starship_precmd`**（zsh prompt 主题命名，不是 bash 的 `starship_precmd`，初版脚本按后者查而误报 FAIL）、PROMPT 为 `$(starship prompt --terminal-width="$COLUMNS" ...)` 命令替换；交互 `zsh -i` 经 `.zshrc` source 后 PROMPT 展开含目录名。
+
 ## 诚实缺口
 
-- 只测了 debug 构建：release 构建的真实启动延迟未测（debug 下本仓库 prompt 约 650 ms、家目录 61 ms，release 应小一个量级，但没实测就不下结论）。
+- ~~只测了 debug 构建：release 构建的真实启动延迟未测~~（2026-12-13 已补测，见上：空目录约 5–6 ms、仓库目录约 63–66 ms 中位；家目录场景未在同口径下复测）。
 - 上游 85 个 reftable 夹具测试因系统 git 2.43 太旧没跑成（环境问题已定位），reftable 仓库下 git_branch/git_status/git_metrics 的行为未实测；`use_git_executable` 路径与 gix 路径的一致性也未对比。
-- 10 种 shell 的 init 只实测了 bash/zsh 脚本内容含钩子关键字，未真正在各 shell 里 source 跑。
+- ~~10 种 shell 的 init 只实测了 bash/zsh 脚本内容含钩子关键字，未真正在各 shell 里 source 跑~~（2026-12-13 bash/zsh 已真 source，含交互 shell 经 rc 文件加载；其余 8 种 shell——fish/PowerShell/nushell/elvish/ion/tcsh/xonsh/cmd——仍未实测）。
 - 只细读了 main/print/context/config/formatter 文法/init bash/rust 模块开头/git_status 关键段；110 个模块只看了清单与分发方式，directory（2,005 行）、rust（2,350 行）等大模块内部逻辑未展开。
 - Star 数为队列 2026-12-11 记录值，未复核。
