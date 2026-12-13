@@ -1,6 +1,6 @@
 # #75 QEMU/qemu —— 已完成（2026-12-13 补跑计入，100/100 收官）
 
-- **状态**：**已完成并计入，进度 99/100 → 100/100**（2026-12-13 上午补跑，21 个补跑的最后一个）。分析于 2026-12-12 完成、验证当时被执行风险检查拦住未计入；2026-12-13 凌晨第一次补跑被审批卡拦下（深夜离线，见末尾「补跑尝试记录」）；上午上线批了 gitlab.com 拉取后重跑成功：configure 加 `--disable-fdt` 绕 dtc、keycodemapdb 正常拉下，`make -j1` 16 分 31 秒建完（3180 步）；自写验证 **39/39 全过、两次一致**；上游 `make check`（quick）423 项 **397 通过、23 跳过、3 失败全是环境原因**（见「补跑完成记录」）。
+- **状态**：**已完成并计入，进度 99/100 → 100/100**（2026-12-13 上午补跑，21 个补跑的最后一个）。分析于 2026-12-12 完成、验证当时被执行风险检查拦住未计入；2026-12-13 凌晨第一次补跑被审批卡拦下（深夜无人批卡，见末尾「补跑尝试记录」）；上午批准了 gitlab.com 拉取后重跑成功：configure 加 `--disable-fdt` 绕 dtc、keycodemapdb 正常拉下，`make -j1` 16 分 31 秒建完（3180 步）；自写验证 **39/39 全过、两次一致**；上游 `make check`（quick）423 项 **397 通过、23 跳过、3 失败全是环境原因**（见「补跑完成记录」）。
 - **版本**：VERSION 文件为 `11.1.94`（即 11.2.0-rc4 开发版），HEAD commit `20c0565`（"Update version for v11.2.0-rc4 release"），GPL-2.0，Star 14,169。克隆 `--depth 1`，210 MB，`qemu/`。
 - **仓库自带 AGENTS.md（AI 政策，已读）**：AI 生成的 cover letter/commit message/issue 描述/评审回复**禁达维护者**；禁自动发帖、禁开/关 issue、禁开 MR；缺陷须人类审过再由人类提交；安全漏洞走保密流程（qemu.org 安全流程），且 **TCG 明确排除在安全边界之外**（只有 KVM/Xen 等硬件加速下的客户机隔离逃逸才算安全漏洞）。本次只做本地只读分析，不提交任何东西，符合该政策。
 
@@ -99,18 +99,18 @@ QEMU 是通用机器模拟器 + 用户态模拟器 + 虚拟化器（README.rst �
 4. **构建**：`make -j1`（本机 MemAvailable 仅约 385 MB，单线程最稳；预计 30–60 分钟）。构建放 `/home` 下，不要用 `/tmp`。
 5. **自写验证**：跑 `75-qemu/test_qemu_verify.sh`（用法见文件头注释；先 `nasm test_bootrom.asm -o test_bootrom.bin`）。全部约 35 项，须全过；QMP 那段用 `timeout` 兜底。
 6. **上游测试（范围验证）**：`make check`（默认 quick setup，排除 slow/thorough）为主；时间不够就先跑 `make check-unit` + 选跑几个 qtest 二进制（`tests/qtest/` 下与 x86 机器相关的，如 `qtest-x86_64/`）。`tests/qemu-iotests` 选跑十来个即可，不要全量 610 个。KVM 相关失败归环境原因（沙箱无 /dev/kvm）。
-7. **不要**改克隆里的文件、不要下载客户机镜像（沙箱没网也拉不到）、不要注册 GitHub 账号、不要推送代码、不要提 issue/PR、不要发邮件给。跑完按规矩更新台账：重读 PROGRESS.md 顶行再加 1。
+7. **不要**改克隆里的文件、不要下载客户机镜像（沙箱没网也拉不到）、不要注册 GitHub 账号、不要推送代码、不要提 issue/PR、不要发邮件。跑完按规矩更新台账：重读 PROGRESS.md 顶行再加 1。
 
 ## 补跑尝试记录（2026-12-13 凌晨，被拦未计入）
 
-- 按清单在 `~/tmp-build/qemu-build` 跑 configure（`--target-list=x86_64-softmmu --disable-werror --disable-docs --disable-gtk --disable-sdl --disable-slirp --disable-capstone`，meson/ninja 用 `~/tmp-build/qemu-venv`，TMPDIR 放 /home）：探针大部分通过（glib/pixman/gnutls/ncursesw/x11/png 均找到），但系统无 libfdt，meson 转而拉 dtc subproject，`git fetch` 触发审批卡，深夜离线无人批、卡超时，configure 失败。未反复重试。
+- 按清单在 `~/tmp-build/qemu-build` 跑 configure（`--target-list=x86_64-softmmu --disable-werror --disable-docs --disable-gtk --disable-sdl --disable-slirp --disable-capstone`，meson/ninja 用 `~/tmp-build/qemu-venv`，TMPDIR 放 /home）：探针大部分通过（glib/pixman/gnutls/ncursesw/x11/png 均找到），但系统无 libfdt，meson 转而拉 dtc subproject，`git fetch` 触发审批卡，深夜无人批卡、卡超时，configure 失败。未反复重试。
 - 绕法已摸清：dtc 可用 `--disable-fdt` 绕开（x86_64-softmmu 不需要 libfdt）；但 **keycodemapdb 绕不开**——`ui/meson.build` 在 `have_system` 时 `subproject('keycodemapdb', required: true)`，wrap 指向 gitlab.com/qemu-project/keycodemapdb.git，本机无系统包、无 meson 缓存、无本地副本。建 qemu-system 必须联网拉这一个 subproject（约几百 KB），需要批 gitlab.com 的 git fetch（或点始终允许）后重跑 configure + `make -j1`。
 - 另一个预判：自写脚本里「`-netdev help` 含 user」一项与 `--disable-slirp` 冲突——user 网络后端就是 `net/slirp.c`，关 slirp 后 `-netdev user` 不存在。下次补跑二选一：启用 slirp（又是一个 gitlab subproject 拉取）或把该项期望改成「无 user、其余后端在」并在记录里说明。倾向后者（沙箱禁 UDP，user 网络也测不了什么）。
 - 克隆未改（git status 干净；失败的 fetch 只在 subprojects/ 下留了空目录，gitignored）。自写验证 36 项 + nasm BIOS 仍未跑。
 
 ## 补跑完成记录（2026-12-13 上午，计入 100/100）
 
-- **配置与构建**：清掉昨夜失败的构建目录重配。`configure --target-list=x86_64-softmmu --disable-werror --disable-docs --disable-gtk --disable-sdl --disable-slirp --disable-capstone --disable-fdt`（out-of-tree `~/tmp-build/qemu-build`，meson/ninja 用 `~/tmp-build/qemu-venv`，TMPDIR 放 /home，拉 keycodemapdb 时保留代理）：keycodemapdb 从 gitlab.com 正常拉下（在线批了审批卡），berkeley-softfloat/testfloat、libvduse、libvhost-user 等 subproject 一并就绪。`make -j1` 16 分 31 秒建完（3180 步），产物 qemu-system-x86_64（85.9 MB）、qemu-img、qemu-io。
+- **配置与构建**：清掉昨夜失败的构建目录重配。`configure --target-list=x86_64-softmmu --disable-werror --disable-docs --disable-gtk --disable-sdl --disable-slirp --disable-capstone --disable-fdt`（out-of-tree `~/tmp-build/qemu-build`，meson/ninja 用 `~/tmp-build/qemu-venv`，TMPDIR 放 /home，拉 keycodemapdb 时保留代理）：keycodemapdb 从 gitlab.com 正常拉下（审批通过），berkeley-softfloat/testfloat、libvduse、libvhost-user 等 subproject 一并就绪。`make -j1` 16 分 31 秒建完（3180 步），产物 qemu-system-x86_64（85.9 MB）、qemu-img、qemu-io。
 - **自写验证 39/39 全过、两次一致**。初版 35/39，4 处失败全是自写期望错、库没问题，逐一实测修正：
  1. `-machine help` 无 microvm：`hw/i386/Kconfig` 里 `config MICROVM depends on I386 && FDT`，`--disable-fdt` 连带关掉 microvm。改查 q35。
  2. qemu-img rebase 失败「backing format must be specified」：新版 rebase 改 backing 文件必须显式 `-F` 指定格式（防格式探测的安全硬化）。脚本补 `-F qcow2`。

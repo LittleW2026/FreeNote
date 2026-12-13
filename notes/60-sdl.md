@@ -49,7 +49,7 @@ SDL（Simple DirectMedia Layer）是跨平台多媒体抽象库：游戏和模�
 
 - 配置：`cmake -S . -B ~/tmp-build/sdl-build -DCMAKE_BUILD_TYPE=Release`；构建 `cmake --build . -j2`，约 2 分钟，0 报错；产物 `libSDL3.so.0.5.0`（4.7 MB）。
 - 本机构建出的驱动：视频 dummy/kmsdrm/offscreen/wayland/x11；音频 alsa/disk/dummy；渲染 gpu/ogl/ogl_es/ogl_es2/vulkan；手柄 hidapi/linux/virtual；摄像头 dummy/v4l2。
-- **依赖安装记录**：首次配置因缺 `libxcursor-dev` 报错；`apt-get install` 装了 X11/Wayland/ALSA 一批开发包（libxcursor-dev、libxi-dev、libxrandr-dev、libxinerama-dev、libxss-dev、libxxf86vm-dev、libxkbcommon-dev、libwayland-dev、wayland-protocols、libegl-dev、libasound2-dev、libudev-dev、libdbus-1-dev、libdrm-dev、libgbm-dev）——**安装时弹过一次审批卡且超时未答**，事后 `dpkg -l` 核查显示这批包已装上（libxcursor-dev 1:1.2.1 等），配置随即通过。之后又缺 `libxtst-dev`（XTEST），**按“审批卡超时后不再重试未批准操作”的规矩没有重跑 apt**，改用官方支持的配置开关 `-DSDL_X11_XTEST=OFF`（XTest 只用于 X11 下合成输入事件，dummy 驱动的测试不受影响）。
+- **依赖安装记录**：首次配置因缺 `libxcursor-dev` 报错；`apt-get install` 装了 X11/Wayland/ALSA 一批开发包（libxcursor-dev、libxi-dev、libxrandr-dev、libxinerama-dev、libxss-dev、libxxf86vm-dev、libxkbcommon-dev、libwayland-dev、wayland-protocols、libegl-dev、libasound2-dev、libudev-dev、libdbus-1-dev、libdrm-dev、libgbm-dev）——**安装时弹过一次审批卡且超时未答**，事后 `dpkg -l` 核查显示这批包已装上（libxcursor-dev 1:1.2.1 等），配置随即通过。之后又缺 `libxtst-dev`（XTEST），**按“审批卡超时后不再重试未批准操作”的规矩没有重跑 apt**，改用官方支持的配置开关 `-DSDL_X11_XTEST=OFF`（XTest 只用于 X11 下合成输入事件，dummy 驱动的测试不受影响）。2026-12-13 批准后补装 `libxtst-dev` 2:1.2.3-1.1ubuntu0.1（dpkg 核查在位），另开临时构建目录默认配置验证：CMake 找到 `/usr/include/X11/extensions/XTest.h`、`SDL_X11_XTEST=ON`，不再需要 OFF 开关（未全量重建重测，dummy 测试结论不受影响）。攒批清零。
 - 构建目录放 `/home`（`~/tmp-build/sdl-build`），`/tmp` 只有 512 MB。
 
 ## 诚实缺口
@@ -69,8 +69,8 @@ cmake --build ~/tmp-build/sdl-build -j2
 cd ~/tmp-build/sdl-build && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ctest --output-on-failure
 # 自写验证（77 项）：
 gcc -O2 -o 60-sdl/test_sdl_verify 60-sdl/test_sdl_verify.c \
-  -I SDL/include -I ~/tmp-build/sdl-build/include-config-release \
-  -L ~/tmp-build/sdl-build -lSDL3 -Wl,-rpath,$HOME/tmp-build/sdl-build -lm -lpthread
+ -I SDL/include -I ~/tmp-build/sdl-build/include-config-release \
+ -L ~/tmp-build/sdl-build -lSDL3 -Wl,-rpath,$HOME/tmp-build/sdl-build -lm -lpthread
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./60-sdl/test_sdl_verify
 # 有真显示器时再补：SDL_VIDEODRIVER=x11 ./test/testautomation
 ```

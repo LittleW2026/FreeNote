@@ -134,8 +134,11 @@ mtmd 的 include 路径；开 tools 后增量构建完成。
  基准工具），本次未跑；
 - 额外一批（test-speculative-rejection-sampling、
  test-thread-safety、test-quantize-target、test-backend-sampler、
- test-fp8-requantize）触发审批卡，离线约 4 小时未批，
- 等约 10 分钟后放弃，攒批等回来再跑。
+ test-fp8-requantize）补跑时触发审批卡、离线未批而攒批；
+ 2026-12-13 补跑完成：5 个目标测试全过
+ （ctest 连同 fixture 依赖 test-generate-fp8-models、
+ test-generate-speculative-target、test-download-model 共 8/8，
+ 232 秒；test-quantize-target 单项 216 秒）。攒批清零。
 
 ## 诚实缺口
 
@@ -147,7 +150,7 @@ mtmd 的 include 路径；开 tools 后增量构建完成。
 - 没测 GPU 后端：本机无 GPU，CUDA/Metal/Vulkan 等都没编；
  test-backend-ops 全算子对照未跑。
 - 没测多模态 mtmd、推测解码、LoRA、MoE 缓存的运行时行为；
- 额外 5 个上游测试因审批卡超时未跑（见上）。
+ 额外 5 个上游测试已于 2026-12-13 补跑全过（见上）。
 
 ## 补跑记录
 

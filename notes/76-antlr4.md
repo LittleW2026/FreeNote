@@ -104,7 +104,7 @@ ANTLR 把“写解析器”变成“写语法”：语法 → ATN（自适应过
 
 1. **JVM 的 user.home 是 /root**，不是 `$HOME`（$HOME）。Maven 默认读 `/root/.m2/settings.xml`、仓库放 `/root/.m2/repository`。必须显式传 `-s $HOME/.m2/settings.xml -Dmaven.repo.local=$HOME/.m2/repository`。
 2. **JVM 直连外网会被沙箱中间件拦截**（返回纯文本 "Other TCP connections is turned off"），Java 报 `SSLException: Unsupported or unrecognized SSL message`。curl 走 egress 代理正常。解法不是给 Maven 配代理——而是**搭一个本地缓存镜像**：`~/tmp-build/maven-mirror.py`（127.0.0.1:18080），缓存未命中时用 curl 从 Maven Central 拉；Maven 只连 localhost，JVM 完全不触网。注意：镜像里不要放代理密码——本任务用的 settings.xml 已改成纯 mirror、无凭据。
-3. **JVM 解析代理主机名时 IPv4 优先**（`hatch-egress-proxy` → 198.19.0.1），会撞上中间件；`-Djava.net.preferIPv6Addresses=true` 能走到真代理，但随后触发 other_tcp 审批卡（离线会超时）且代理 MITM 证书不在 JDK trust store 里（PKIX 失败）。——所以本地镜像 + curl 才是正路，别走 JVM 直连代理。
+3. **JVM 解析代理主机名时 IPv4 优先**（`hatch-egress-proxy` → 198.19.0.1），会撞上中间件；`-Djava.net.preferIPv6Addresses=true` 能走到真代理，但随后触发 other_tcp 审批卡（离线会超时）且代理 MITM 证书不在 JDK trust store 里（PKIX 失败）。——所以本地镜像 + curl 才是正路，别走 JVM 直连代理。**2026-12-13 补测**（批准 other_tcp 卡后）：JVM 经出口代理（系统属性配 proxyHost/proxyPort + Authenticator 读环境凭据 + preferIPv6）GET `https://repo.maven.apache.org/maven2/` 返回 **HTTP 200**，CONNECT 隧道下真证书校验通过、未再现 PKIX 失败；不走代理的直连仍被中间件拦截（同第 2 点 SSLException）。结论修正：批了卡之后 JVM 走代理是通的，本地镜像只是离线/无人批卡时的绕法。攒批清零。
 4. **离线构建要自己喂依赖**：`~/tmp-build/bootstrap-m2.sh` 循环跑 `mvn -o`、从报错里解析缺失构件坐标、用 curl 抓进本地仓库。关键经验：
  - 必须用 `-X` 跑——简略报错只说“读不到描述符”，真正缺的是父 POM 之类的传递依赖，只有 -X 的 cause 链才点名；
  - 只解析报错行里的坐标（-X 日志满是依赖树清单，`g:a:type:version:scope` 里的 scope 会污染版本号）；

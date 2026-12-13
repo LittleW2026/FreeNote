@@ -100,7 +100,7 @@ A 版本与包结构 8 + B 核心文件与关键导出 12 + C 路由纯函数 6 
  - `test/unit/web-runtime/next-response.test.ts` 的 "can be cloned" 1 项：真联网 fetch `https://example.vercel.sh`，清代理后必失败。2026-12-12 晚明确同意联网后保留代理单独重跑：**3/3 全过**（fetch 项 866 ms）。
  - 合计：**345/346 套件过、1 跳过、0 失败**（web-runtime 补跑后）。
 - **e2e 挑 3 个纯 fetch 套件**（api-support / api-catch-all / api-body-parser，`pnpm test-start-turbo`，run-jest.sh 自带 --runInBand）：**3/3 套件、56 测试过、1 跳过**。Playwright 浏览器下载当时被拦（审批卡未批 + 下载失败），浏览器类 e2e 未跑。
-- **浏览器类 e2e 补跑（2026-12-12 晚，在线批准）**：`pnpm exec playwright install chromium` 装上 Chrome for Testing 149.0.7827.55（chromium v1228 + headless shell；首轮下载 ENOSPC 是临时文件落 /tmp 512 MB tmpfs，设 `TMPDIR` 到 /home 后成功）。跑 4 个套件、**44 测试全过**：生产模式（test-start-turbo）navigation-focus 5/5（客户端导航焦点管理 + hydration）、back-before-hydration 与 navigation 共 32/32（hydration 前后退、客户端路由）；开发模式（test-dev-turbo）app-hmr 7/7（Fast Refresh、断连重连、改名/运行时切换后 HMR）。踩坑：e2e harness 在隔离测试目录里现跑 `pnpm install`，清代理会装不上依赖，须保留代理（no_proxy 已覆盖 localhost，浏览器与本地服务器不受影响）。
+- **浏览器类 e2e 补跑（2026-12-12 晚补跑）**：`pnpm exec playwright install chromium` 装上 Chrome for Testing 149.0.7827.55（chromium v1228 + headless shell；首轮下载 ENOSPC 是临时文件落 /tmp 512 MB tmpfs，设 `TMPDIR` 到 /home 后成功）。跑 4 个套件、**44 测试全过**：生产模式（test-start-turbo）navigation-focus 5/5（客户端导航焦点管理 + hydration）、back-before-hydration 与 navigation 共 32/32（hydration 前后退、客户端路由）；开发模式（test-dev-turbo）app-hmr 7/7（Fast Refresh、断连重连、改名/运行时切换后 HMR）。踩坑：e2e harness 在隔离测试目录里现跑 `pnpm install`，清代理会装不上依赖，须保留代理（no_proxy 已覆盖 localhost，浏览器与本地服务器不受影响）。
 
 ## 补跑记录（已完成）
 

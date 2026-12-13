@@ -1,7 +1,7 @@
 # #99 starship/starship — 已完成（2026-12-12 补跑计入）
 
 - 版本：1.28.0，master 快照 commit `c00f8dc5`（2026-12-09，chore: enable renovate for v1 branch），ISC，队列记录 Star 61,282。克隆在 `github-lab/starship/`（34 MB，`--depth 1`）。
-- **状态：2026-12-12 补跑完成并计入，进度 82/100 → 83/100。** 11:09 上线统一批准 21 个补跑都跑，本项目是轻到重顺序第四个。cargo debug 构建 3 分 43 秒（2 并行，target 在 `~/tmp-build/starship-target`），未弹审批卡。
+- **状态：2026-12-12 补跑完成并计入，进度 82/100 → 83/100。** 11:09 统一批准 21 个补跑都跑，本项目是轻到重顺序第四个。cargo debug 构建 3 分 43 秒（2 并行，target 在 `~/tmp-build/starship-target`），未弹审批卡。
 - 自写验证 `test_starship_verify.sh` 实测 26 项（初版记录写 25 项，实际脚本 26 项），**26/26 全过、两次一致**。初版 1 项失败是脚本自己的错：rust 模块 format 写成 `RUST[$version] `，格式串里 `[...]` 是文本组、后面必须跟 `(style)`，裸写解析报错、模块整体不渲染（stderr 有带位置的解析错误提示）；改转义括号 `RUST\[$version\] ` 后通过。这正好实证分析阶段的判断：format 串是门正经小语言，不是占位符替换。
 - 上游 `cargo test --lib -- --test-threads=2`：**1,328 通过、85 失败、40 忽略**（65–72 秒）。85 个失败全部同因、已定位为环境问题：git_status 41 + git_branch 25 + git_metrics 16 + vcs/custom/context 各 1，全部走 `COMMON_GIT_PROVIDERS` 的 reftable 夹具；系统 git 2.43.0 不认识 `--ref-format=reftable`（手动复现 exit 129 unknown option），夹具克隆静默失败（`.output()?` 不查状态）留下空目录，gix 发现报 "Could not find a git repository ... within device limits below /home"。手动验证：普通与 sha256 两种夹具克隆均正常、二进制在手动夹具仓库里 git_branch 正常显示 master，非库 bug；上游 CI 显然假设更新的 git。
 - 顺带实测（debug 构建）：本仓库目录 prompt 约 644–694 ms，`timings` 显示 git_status 565 ms 独大、directory 149 ms（overlay 文件系统 + debug 构建；注意 gix 进程内 status 不受 command_timeout=500 ms 约束，超时预算只管外部命令）；家目录 prompt 61 ms。坏 TOML 不 panic、TERM=dumb 降级、条件组消失、git_status 的 `?`/`!` 符号、character 成功/失败符号切换，均实测如分析所述。

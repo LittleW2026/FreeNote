@@ -36,7 +36,7 @@
 - [#34 httpie/httpie — 人性化命令行 HTTP 客户端](notes/34-httpie.md)
 - [#35 aio-libs/aiohttp —— Python 异步 HTTP 客户端 + 服务器](notes/35-aiohttp.md)
 - [#36 TheAlgorithms/Python —— 已完成（2026-12-11 补跑通过）](notes/36-algorithms.md)
-- [#37 gin-gonic/gin — 分析记录（验证被拦，未计入）](notes/37-gin.md)
+- [#37 gin-gonic/gin — 已完成（2026-12-11 补跑通过）](notes/37-gin.md)
 - [#38 spf13/cobra — Go 命令行框架](notes/38-cobra.md)
 - [#39 spf13/viper — Go 配置库](notes/39-viper.md)
 - [#40 gohugoio/hugo —— Go 静态网站生成器](notes/40-hugo.md)
