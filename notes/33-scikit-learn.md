@@ -119,7 +119,7 @@ scikit-learn 不是“一堆算法的合集”，而是一套**“契约 + 注�
 
 - 实验记录：本文件 `github-lab/33-scikit-learn/README.md`
 - 自写验证：`github-lab/33-scikit-learn/test_sklearn_verify.py`（62/62）
-- 台账：`github-lab/PROGRESS.md`（已更新为 23/100，下一个 #34 httpie/httpie）
+- 台账：`github-lab/PROGRESS.md`
 
 ## 诚实缺口
 

@@ -205,6 +205,6 @@ SQLite 官方称其测试套件（TH3，TCL 驱动）达到 100% 分支覆盖（
 ## 记录位置
 
 - 实验记录与理解总结：本文件
-- 自写验证 + Makefile：[test_sqlite_verify.c](sandbox://github-lab/13-sqlite/test_sqlite_verify.c)、[Makefile](sandbox://github-lab/13-sqlite/Makefile)（`make run`：85/85）
+- 自写验证 + Makefile：`test_sqlite_verify.c`（本地实验记录，未公开）、`Makefile`（本地实验记录，未公开）（`make run`：85/85）
 - 克隆：`github-lab/sqlite/`（`--depth 1`，commit `453b6df`）
-- 台账：`github-lab/PROGRESS.md`（已更新为 10/100，下一个 #14 libuv/libuv）
+- 台账：`github-lab/PROGRESS.md`

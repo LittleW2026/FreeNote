@@ -96,8 +96,8 @@ HTTPie 不是“curl 的 Python 翻版”，而是一套**把 HTTP 请求写成�
 
 ## 记录位置
 
-- 实验记录：[github-lab/34-httpie/README.md](sandbox://github-lab/34-httpie/README.md)
-- 自写验证：[github-lab/34-httpie/test_httpie_verify.py](sandbox://github-lab/34-httpie/test_httpie_verify.py)（14 个测试函数、52 项检查，全过）
+- 实验记录：`github-lab/34-httpie/README.md`（本地实验记录，未公开）
+- 自写验证：`github-lab/34-httpie/test_httpie_verify.py`（本地实验记录，未公开）（14 个测试函数、52 项检查，全过）
 - venv：`github-lab/34-httpie/.venv`（可编辑安装 + pytest/pytest-httpbin/pytest-mock/responses）
 - 克隆：`github-lab/httpie/`（`--depth 1`，commit `5b604c3`）
-- 台账：`github-lab/PROGRESS.md`（已更新为 24/100，下一个 #35 aio-libs/aiohttp）
+- 台账：`github-lab/PROGRESS.md`

@@ -116,7 +116,7 @@ tqdm 不是“打印进度条的工具”，而是一套**状态机 + 节流 + �
 
 - 所有实例挂在类级 `WeakSet` `_instances` 上；`_get_free_pos` 取未被占用的最小非负
  整数；显式 `position=k` 时存为 `pos = -k`（负数 = 固定位，不参与重排）。
-- `display(msg, pos)`：`pos>0` 时先 `moveto(pos)`（`\n` 下移 + `\x1b[A` 上移），
+- `display(msg, pos)`：`pos>0` 时先 `moveto(pos)`（`\n` 下移 + `\x1b`A` 上移），
  用 `status_printer` 的 `\r + 内容 + 补空格` 原地重写，再移回来；`pos >= nrows`
  直接返回 False，`pos == nrows-1` 时显示 `... (more hidden) ...`。
 - `close()` 时 `_decr_instances` 会把 `pos >= nrows-1` 的溢出 bar 挪进腾出的位置，
@@ -171,8 +171,8 @@ tqdm 不是“打印进度条的工具”，而是一套**状态机 + 节流 + �
 
 ## 记录位置
 
-- 实验记录：[github-lab/28-tqdm/README.md](sandbox://github-lab/28-tqdm/README.md)
-- 自写验证：[github-lab/28-tqdm/test_tqdm_verify.py](sandbox://github-lab/28-tqdm/test_tqdm_verify.py)（46/46）
-- venv：[github-lab/28-tqdm/.venv](sandbox://github-lab/28-tqdm/.venv)（pytest + pytest-asyncio + pytest-timeout）
+- 实验记录：[github-lab/28-tqdm/README.md`（本地实验记录，未公开）
+- 自写验证：`github-lab/28-tqdm/test_tqdm_verify.py`（本地实验记录，未公开）（46/46）
+- venv：`github-lab/28-tqdm/.venv`（本地实验记录，未公开）（pytest + pytest-asyncio + pytest-timeout）
 - 克隆：`github-lab/tqdm/`（`--depth 1`，commit `9cf5a12`，v4.70.1）
-- 台账：[github-lab/PROGRESS.md](sandbox://github-lab/PROGRESS.md)（已更新为 20/100，下一个 #29 pydantic/pydantic）
+- 台账：`github-lab/PROGRESS.md`（本地实验记录，未公开）

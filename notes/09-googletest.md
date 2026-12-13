@@ -164,8 +164,8 @@ Expected equality of these values:
 ## 记录位置
 
 - 实验记录与理解总结：本文件 `09-googletest/README.md`
-- 自写验证 + Makefile：[test_gtest_verify.cpp](sandbox://github-lab/09-googletest/test_gtest_verify.cpp)、[Makefile](sandbox://github-lab/09-googletest/Makefile)
-- 失败演示与实测输出：[test_failure_demo.cpp](sandbox://github-lab/09-googletest/test_failure_demo.cpp)、[failure_demo_output.txt](sandbox://github-lab/09-googletest/failure_demo_output.txt)
-- `--gtest_list_tests` 输出：[gtest_list_tests.txt](sandbox://github-lab/09-googletest/gtest_list_tests.txt)；XML 输出：[verify_gtest_output.xml](sandbox://github-lab/09-googletest/verify_gtest_output.xml)
+- 自写验证 + Makefile：`test_gtest_verify.cpp`（本地实验记录，未公开）、`Makefile`（本地实验记录，未公开）
+- 失败演示与实测输出：`test_failure_demo.cpp`（本地实验记录，未公开）、`failure_demo_output.txt`（本地实验记录，未公开）
+- `--gtest_list_tests` 输出：`gtest_list_tests.txt`（本地实验记录，未公开）；XML 输出：`verify_gtest_output.xml`（本地实验记录，未公开）
 - 克隆：`github-lab/googletest/`（`--depth 1`，commit `fcf5529`，v1.18.0）
 - 台账已更新：`github-lab/PROGRESS.md`，进度 **7 / 100**，下一步是 **#10 catchorg/Catch2**

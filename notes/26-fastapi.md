@@ -140,7 +140,7 @@ FastAPI 不是“又一个 Web 框架”，而是一套**把 Python 类型注解
 - 自写验证：`github-lab/26-fastapi/test_fastapi_verify.py`（61/61）
 - 克隆：`github-lab/fastapi/`（`--depth 1`，commit `db70c3c`，0.167.0）
 - venv：`github-lab/26-fastapi/.venv`
-- 台账：`github-lab/PROGRESS.md`（已更新为 18/100，下一个 #27 pallets/click）
+- 台账：`github-lab/PROGRESS.md`
 
 ## 诚实缺口
 

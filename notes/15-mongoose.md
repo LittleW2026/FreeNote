@@ -244,8 +244,8 @@ cd mongoose/test && make test TFLAGS=-DLOCALHOST_ONLY
 
 ## 记录位置
 
-- 实验记录与理解总结：[github-lab/15-mongoose/README.md](sandbox://github-lab/15-mongoose/README.md)
-- 自写验证：[github-lab/15-mongoose/test_mongoose_verify.c](sandbox://github-lab/15-mongoose/test_mongoose_verify.c)（HTTP/WS/定时器/纯函数，39 项）、[github-lab/15-mongoose/test_mqtt_verify.c](sandbox://github-lab/15-mongoose/test_mqtt_verify.c)（MQTT 端到端，7 项）、[github-lab/15-mongoose/Makefile](sandbox://github-lab/15-mongoose/Makefile)（`make run` 从头重跑已验证：39/39 + 7/7）、静态文件 [github-lab/15-mongoose/www/hello.txt](sandbox://github-lab/15-mongoose/www/hello.txt)
+- 实验记录与理解总结：`github-lab/15-mongoose/README.md`（本地实验记录，未公开）
+- 自写验证：`github-lab/15-mongoose/test_mongoose_verify.c`（本地实验记录，未公开）（HTTP/WS/定时器/纯函数，39 项）、`github-lab/15-mongoose/test_mqtt_verify.c`（本地实验记录，未公开）（MQTT 端到端，7 项）、`github-lab/15-mongoose/Makefile`（本地实验记录，未公开）（`make run` 从头重跑已验证：39/39 + 7/7）、静态文件 `github-lab/15-mongoose/www/hello.txt`（本地实验记录，未公开）
 - 上游测试日志：`/tmp/mg_upstream3.log`（2,067 个测试通过；仅 test_udp 与 test_dns_error 两处因沙箱禁 UDP 而跳过，见上）
 - 克隆：`github-lab/mongoose/`（`--depth 1`，commit `007d143`）
 - 台账已更新：`github-lab/PROGRESS.md`，进度 **11 / 100**，下一步是 **#16 curl/curl**

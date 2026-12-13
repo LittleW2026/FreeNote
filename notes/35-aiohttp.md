@@ -139,11 +139,11 @@ loop.create_server(Server.__call__)
 
 ## 记录位置
 
-- 实验记录：[github-lab/35-aiohttp/README.md](sandbox://github-lab/35-aiohttp/README.md)
-- 自写验证：[github-lab/35-aiohttp/test_aiohttp_verify.py](sandbox://github-lab/35-aiohttp/test_aiohttp_verify.py)（17/17）+ `pytest.ini`（`asyncio_mode = auto`）
+- 实验记录：`github-lab/35-aiohttp/README.md`（本地实验记录，未公开）
+- 自写验证：`github-lab/35-aiohttp/test_aiohttp_verify.py`（本地实验记录，未公开）（17/17）+ `pytest.ini`（`asyncio_mode = auto`）
 - 克隆：`github-lab/aiohttp/`（`--depth 1`，commit `719cbef`，子模块 llhttp 已补全）
 - venv：`github-lab/35-aiohttp/.venv`（Python 3.12.3，可编辑安装 + Cython 扩展 + pytest/pytest-aiohttp/pytest-asyncio/freezegun）
-- 台账：[github-lab/PROGRESS.md](sandbox://github-lab/PROGRESS.md)（已更新为 25/100，下一个 #36 TheAlgorithms/Python）
+- 台账：`github-lab/PROGRESS.md`（本地实验记录，未公开）
 
 **约束遵守**：只做了本地克隆、阅读、测试、记录；没注册 GitHub 账号、没推送、没提 issue/PR、没做任何需登录的操作；没发邮件。
 

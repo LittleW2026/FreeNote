@@ -134,4 +134,4 @@
 - 实验记录：`github-lab/30-sqlalchemy/README.md`（本文件）
 - 自写验证：`github-lab/30-sqlalchemy/test_sqlalchemy_verify.py`（53/53）
 - 克隆：`github-lab/sqlalchemy/`（commit `c3c8a1f`，2.1.11）
-- 台账：`github-lab/PROGRESS.md`（已更新为 21/100，下一个 #31 numpy/numpy）
+- 台账：`github-lab/PROGRESS.md`

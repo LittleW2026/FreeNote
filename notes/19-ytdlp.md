@@ -209,11 +209,11 @@ URL -> extract_info() -> IE._real_extract() -> info_dict{formats, ...}
 
 ## 记录位置
 
-- 实验记录：[github-lab/19-ytdlp/README.md](sandbox://github-lab/19-ytdlp/README.md)
-- 自写验证：[github-lab/19-ytdlp/test_ytdlp_local.py](sandbox://github-lab/19-ytdlp/test_ytdlp_local.py)（40/40，`pytest`，约 3 秒）
-- Python venv（pytest 用）：[github-lab/19-ytdlp/.venv](sandbox://github-lab/19-ytdlp/.venv)
+- 实验记录：`github-lab/19-ytdlp/README.md`（本地实验记录，未公开）
+- 自写验证：`github-lab/19-ytdlp/test_ytdlp_local.py`（本地实验记录，未公开）（40/40，`pytest`，约 3 秒）
+- Python venv（pytest 用）：`github-lab/19-ytdlp/.venv`（本地实验记录，未公开）
 - 克隆：`github-lab/ytdlp/`（`--depth 1`，commit `78bf752`，版本 2026.12.06）
-- 台账：[github-lab/PROGRESS.md](sandbox://github-lab/PROGRESS.md)（已更新为 14/100，下一个 #20 aria2/aria2）
+- 台账：`github-lab/PROGRESS.md`（本地实验记录，未公开）
 
 **约束遵守**：只做了本地克隆、阅读、测试、记录；没注册 GitHub 账号、没推送、
 没提 issue/PR、没做任何需登录的操作；没发邮件。
